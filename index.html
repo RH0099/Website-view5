@@ -2,282 +2,345 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Group Video Call & Face Mask</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiveMeet Pro - ফেস মাস্ক, গ্রুপ কল ও গিফট</title>
+    <!-- PeerJS লাইব্রেরি -->
     <script src="https://unpkg.com"></script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-        body, html { width: 100%; height: 100%; background: #050811; color: #fff; overflow: hidden; }
-
-        #video-grid {
-            position: fixed;
-            inset: 0;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            grid-auto-rows: 1fr;
-            gap: 6px;
-            padding: 6px;
-            background: #050811;
-            z-index: 1;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-
+        body {
+            background-color: #0b1120;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            background-color: #1e293b;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .brand {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .badge-pro {
+            background: linear-gradient(45deg, #f59e0b, #ef4444);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: none;
+        }
+        .id-section {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f172a;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            font-size: 0.9rem;
+        }
+        #my-id {
+            color: #4ade80;
+            font-weight: bold;
+            user-select: all;
+        }
+        button {
+            background-color: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+        }
+        button:hover {
+            background-color: #0284c7;
+            color: white;
+        }
+        button.gold {
+            background: linear-gradient(45deg, #f59e0b, #eab308);
+            color: #0f172a;
+        }
+        button.danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        /* বাম পাশ: ভিডিও এবং ফিল্টার */
+        .stage-area {
+            flex: 2.5;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 12px;
+            position: relative;
+        }
+        .join-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .join-bar input {
+            flex: 1;
+            min-width: 180px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: white;
+            outline: none;
+        }
+        .video-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            overflow-y: auto;
+            align-content: center;
+        }
         .video-card {
             position: relative;
-            width: 100%;
-            height: 100%;
-            background: #111827;
-            border-radius: 14px;
+            background: #1e293b;
+            border-radius: 12px;
             overflow: hidden;
-            border: 2px solid #1e293b;
+            aspect-ratio: 16/9;
+            border: 2px solid #334155;
         }
-
         video, canvas {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transform: scaleX(-1);
         }
-
-        .user-badge {
+        .user-tag {
             position: absolute;
-            top: 12px;
-            left: 12px;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 5px 12px;
-            border-radius: 20px;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 3px 8px;
+            border-radius: 4px;
             font-size: 0.8rem;
-            font-weight: 600;
-            color: #38bdf8;
-            z-index: 5;
         }
-
-        .top-bar {
-            position: fixed;
-            top: 12px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
+        /* মাস্ক ও ফিল্টার বার */
+        .toolbar {
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1e293b;
+            padding: 10px 15px;
+            border-radius: 10px;
             flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.9);
-            padding: 8px 14px;
-            border-radius: 25px;
-            border: 1px solid #334155;
-            width: 95%;
-            max-width: 720px;
-        }
-
-        .id-box { font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
-        .id-box b { color: #4ade80; }
-
-        .join-box { display: flex; gap: 6px; flex: 1; min-width: 210px; }
-        .join-box input {
-            flex: 1;
-            background: #090d16;
-            border: 1px solid #334155;
-            color: #fff;
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            outline: none;
-        }
-
-        button {
-            border: none;
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-weight: 600;
-            font-size: 0.82rem;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        button:active { transform: scale(0.96); }
-        .btn-blue { background: #38bdf8; color: #090d16; }
-        .btn-dark { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 5px 10px; }
-        .btn-vip { background: linear-gradient(45deg, #f59e0b, #ef4444); color: #fff; }
-
-        .bottom-controls {
-            position: fixed;
-            bottom: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
             gap: 10px;
-            width: 95%;
-            max-width: 650px;
         }
-
         .mask-list {
             display: flex;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.9);
-            padding: 6px 14px;
-            border-radius: 30px;
-            border: 1px solid #334155;
-            overflow-x: auto;
-            max-width: 100%;
-        }
-
-        .mask-btn {
-            background: #1e293b;
-            color: #fff;
-            font-size: 1.35rem;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            display: flex;
             align-items: center;
-            justify-content: center;
-            padding: 0;
-            border: 2px solid transparent;
+            gap: 6px;
         }
-        .mask-btn.active { border-color: #38bdf8; background: #0284c7; }
-
-        .action-btns {
-            display: flex;
-            gap: 8px;
-            background: rgba(15, 23, 42, 0.95);
-            padding: 8px 16px;
-            border-radius: 30px;
-            border: 1px solid #334155;
-        }
-
-        .ctrl-btn { background: #1e293b; color: #fff; padding: 10px 15px; }
-        .ctrl-btn.off { background: #dc2626; }
-        .ctrl-btn.gift { background: #eab308; color: #000; }
-
-        #gift-drawer {
-            position: fixed;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%) translateY(110%);
-            width: 100%;
-            max-width: 520px;
+        .mask-btn {
             background: #0f172a;
-            border-top: 2px solid #38bdf8;
-            border-radius: 20px 20px 0 0;
-            padding: 16px;
-            z-index: 40;
-            transition: transform 0.25s ease;
+            color: white;
+            border: 1px solid #334155;
+            font-size: 1.2rem;
+            padding: 4px 10px;
+            border-radius: 8px;
         }
-        #gift-drawer.open { transform: translateX(-50%) translateY(0); }
-        .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .gift-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            max-height: 240px;
+        .mask-btn.active {
+            border-color: #38bdf8;
+            background: #1e3a8a;
+        }
+        /* ডান পাশ: চ্যাট ও গিফট স্টোর */
+        .sidebar {
+            flex: 1;
+            min-width: 310px;
+            max-width: 380px;
+            background: #1e293b;
+            border-left: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #334155;
+        }
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            color: #94a3b8;
+            border-radius: 0;
+            padding: 12px;
+        }
+        .tab-btn.active {
+            color: #38bdf8;
+            border-bottom: 2px solid #38bdf8;
+            background: #0f172a;
+        }
+        .tab-content {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .tab-content.active {
+            display: flex;
+        }
+        /* চ্যাট বক্স */
+        .messages {
+            flex: 1;
+            padding: 12px;
             overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .msg {
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 82%;
+            font-size: 0.9rem;
+            word-wrap: break-word;
+        }
+        .msg.me { background: #0284c7; align-self: flex-end; }
+        .msg.other { background: #334155; align-self: flex-start; }
+        .msg.sys { background: transparent; color: #94a3b8; align-self: center; font-size: 0.78rem; text-align: center; }
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #334155;
+            gap: 6px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+        }
+        /* গিফট স্টোর */
+        .gift-grid {
+            padding: 12px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
         }
         .gift-item {
-            background: #1e293b;
+            background: #0f172a;
             border: 1px solid #334155;
-            border-radius: 10px;
-            padding: 10px 4px;
+            border-radius: 8px;
+            padding: 10px 5px;
             text-align: center;
             cursor: pointer;
             position: relative;
+            transition: 0.2s;
         }
-        .gift-item.locked { opacity: 0.6; }
-        .gift-item .icon { font-size: 1.9rem; display: block; }
-        .gift-item .name { font-size: 0.72rem; margin-top: 4px; display: block; }
-        .vip-badge {
-            position: absolute; top: 3px; right: 3px;
-            background: #f59e0b; color: #000; font-size: 0.58rem;
-            padding: 1px 4px; border-radius: 4px; font-weight: bold;
+        .gift-item:hover {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
         }
-
-        #gift-popup {
+        .gift-emoji {
+            font-size: 2rem;
+            display: block;
+        }
+        .gift-name {
+            font-size: 0.75rem;
+            margin-top: 4px;
+            color: #cbd5e1;
+        }
+        .lock-tag {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            font-size: 0.7rem;
+            background: #f59e0b;
+            color: #000;
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        /* ভাসমান গিফট অ্যানিমেশন */
+        .floating-gift {
             position: fixed;
-            top: 45%;
+            top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            z-index: 50;
-            text-align: center;
+            font-size: 6rem;
+            z-index: 999;
             pointer-events: none;
-            display: none;
+            animation: popFloat 2.5s ease-out forwards;
+            text-align: center;
         }
-        #gift-popup .big-emoji { font-size: 6rem; display: block; animation: pop 0.5s ease; }
-        #gift-popup .sender-txt {
-            background: rgba(0,0,0,0.85);
+        .floating-gift span {
+            display: block;
+            font-size: 1.2rem;
+            background: rgba(0,0,0,0.75);
             color: #fbbf24;
-            padding: 7px 18px;
+            padding: 5px 15px;
             border-radius: 20px;
-            font-weight: bold;
-            border: 1px solid #fbbf24;
-            margin-top: 6px;
         }
-        @keyframes pop {
-            0% { transform: scale(0.2); opacity: 0; }
-            70% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+        @keyframes popFloat {
+            0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+            30% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            80% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -80%) scale(0.8); }
         }
-
+        /* মডাল (টেলিগ্রাম আনলক) */
         .modal {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-            display: none; justify-content: center; align-items: center; z-index: 100; padding: 15px;
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
         }
-        .modal-card {
-            background: #131b2e; border: 1px solid #38bdf8; border-radius: 16px;
-            padding: 22px; max-width: 380px; width: 100%; text-align: center;
+        .modal-box {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid #475569;
+            text-align: center;
         }
-        .modal-card h3 { color: #38bdf8; margin-bottom: 10px; }
-        .modal-card p { font-size: 0.88rem; color: #cbd5e1; margin-bottom: 14px; line-height: 1.5; }
-        .modal-card input {
-            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155;
-            background: #090d16; color: #fff; text-align: center; font-size: 1rem; margin-bottom: 12px;
+        .modal-box h3 { color: #fbbf24; margin-bottom: 10px; }
+        .modal-box p { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 15px; line-height: 1.5; }
+        .modal-box input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            text-align: center;
         }
-    </style>
-</head>
-<body>
-
-    <div class="modal" id="start-modal" style="display: flex;">
-        <div class="modal-card">
-            <h3>🎥 গ্রুপ ভিডিও কল ও ফেস মাস্ক</h3>
-            <p>গ্রুপ কলে যুক্ত হতে নিচের বাটনে ক্লিক করে ক্যামেরা ও মাইক্রোফোনের পারমিশন দিন।</p>
-            <button type="button" class="btn-blue" style="width: 100%; padding: 12px; font-size: 1rem;" id="start-btn">ক্যামেরা ও কল চালু করুন</button>
-            <p id="err-msg" style="color: #f87171; font-size: 0.82rem; margin-top: 10px; display: none;"></p>
-        </div>
-    </div>
-
-    <div class="top-bar">
-        <div class="id-box">
-            <span>আপনার ID:</span>
-            <b id="my-id">লোড হচ্ছে...</b>
-            <button type="button" class="btn-dark" id="copy-btn">কপি</button>
-        </div>
-        <div class="join-box">
-            <input type="text" id="target-id" placeholder="বন্ধু বা গ্রুপের ID দিন...">
-            <button type="button" class="btn-blue" id="join-btn">যুক্ত হোন</button>
-        </div>
-        <button type="button" class="btn-vip" id="vip-open-btn">👑 প্রিমিয়াম</button>
-    </div>
-
-    <div id="video-grid">
-        <div class="video-card">
-            <div class="user-badge">আপনি (লাইভ)</div>
-            <video id="raw-video" autoplay playsinline muted style="display:none;"></video>
-            <canvas id="out-canvas"></canvas>
-        </div>
-    </div>
-
-    <div id="gift-popup">
-        <span class="big-emoji" id="pop-icon">🚀</span>
-        <div class="sender-txt" id="pop-text">গিফট পাঠানো হয়েছে!</div>
-    </div>
-
-    <div class="bottom-controls">
-        <div class="mask-list" id="mask-list">
-            <button type="button" class="mask-btn active" data-mask="none">🚫</button>
-            <button type="button" class="mask-btn" data-mask="🎭">🎭</button>
-            <button type="button" class="mask-btn" data-mask="😷">😷</button>
-            <button type="button" class="mask-btn" data-mask="🦊">🦊</button>
-            <button type="button" class="mask-btn" data-mask="🤖">🤖</button>
-            <button type="button" class="mask-btn" data-mask="👽">👽</button>
-            <button type="button" class="mask-btn" data-mask="🦁">🦁</button>
+        @media (max-width: 768px) {
+            .main-layout { flex-direction: column; }
+            .sidebar { max-width: 100%; height: 45%; border-left: none; border-top: 1px solid #334155; }
+        }
